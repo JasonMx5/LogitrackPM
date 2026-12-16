@@ -8,10 +8,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using LogiTrack.Email;
 using LogiTrack.Security;
@@ -48,7 +48,16 @@ namespace LogiTrack
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
 
             services.AddMemoryCache();
-            services.AddScoped<LogiTrackContext>();
+            services.AddDbContext<LogiTrackContext>();
+            var allowedOrigins = Configuration.GetSection("Cors:AllowedOrigins")
+                .GetChildren()
+                .Select(origin => origin.Value)
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray();
+            services.AddCors(options => options.AddPolicy("LogiTrackWeb", policy =>
+                policy.WithOrigins(allowedOrigins)
+                    .WithMethods("GET", "POST")
+                    .WithHeaders("Content-Type", "Authorization")));
             services.AddIdentity<ApplicationUser, IdentityRole>(options =>
                 {
                     options.Password.RequiredLength = 12;
@@ -84,11 +93,12 @@ namespace LogiTrack
                         ClockSkew = TimeSpan.FromMinutes(1)
                     };
                 });
-            services.AddMvc().SetCompatibilityVersion(CompatibilityVersion.Version_2_1);
+            services.AddControllers();
+            services.AddAuthorization();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILogger<Startup> logger)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILogger<Startup> logger)
         {
             if (env.IsProduction())
             {
@@ -107,8 +117,11 @@ namespace LogiTrack
             }
 
             app.UseHttpsRedirection();
+            app.UseRouting();
+            app.UseCors("LogiTrackWeb");
             app.UseAuthentication();
-            app.UseMvc();
+            app.UseAuthorization();
+            app.UseEndpoints(endpoints => endpoints.MapControllers());
         }
 
         private void ValidateProductionConfiguration()

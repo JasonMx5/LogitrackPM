@@ -1,0 +1,116 @@
+@page "/"
+@page "/login"
+@inject AuthApiClient AuthApi
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in | LogiTrack</PageTitle>
+
+<section class="login-card" aria-labelledby="login-heading">
+    <div class="login-brand-mark" aria-hidden="true">L</div>
+    <p class="login-eyebrow">INVENTORY &amp; ORDER MANAGEMENT</p>
+    <h1 id="login-heading">Welcome back</h1>
+    <p class="login-subtitle">Sign in to continue to LogiTrack.</p>
+
+    <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="login-error" role="alert">@_errorMessage</div>
+        }
+
+        <div class="login-field">
+            <label for="email">Email address</label>
+            <InputText id="email"
+                       class="form-control"
+                       type="email"
+                       autocomplete="username"
+                       inputmode="email"
+                       maxlength="254"
+                       @bind-Value="_form.Email" />
+            <ValidationMessage For="@(() => _form.Email)" />
+        </div>
+
+        <div class="login-field">
+            <label for="password">Password</label>
+            <InputText id="password"
+                       class="form-control"
+                       type="password"
+                       autocomplete="current-password"
+                       maxlength="256"
+                       @bind-Value="_form.Password" />
+            <ValidationMessage For="@(() => _form.Password)" />
+        </div>
+
+        <button class="login-button" type="submit" disabled="@_isSubmitting">
+            @(_isSubmitting ? "Signing in..." : "Sign in")
+        </button>
+    </EditForm>
+
+    <p class="login-register-prompt">
+        New to LogiTrack? <NavLink href="/register">Create an account</NavLink>
+    </p>
+
+    <p class="login-security-note">
+        Your sign-in session is kept in memory only, not saved in browser storage.
+    </p>
+</section>
+
+@code {
+    private readonly LoginForm _form = new();
+    private string? _errorMessage;
+    private bool _isSubmitting;
+
+    protected override void OnInitialized()
+    {
+        if (Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/inventory", replace: true);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _isSubmitting = true;
+        _errorMessage = null;
+
+        try
+        {
+            _errorMessage = await AuthApi.LoginAsync(_form.Email, _form.Password);
+            if (_errorMessage is null)
+            {
+                Navigation.NavigateTo("/inventory");
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Could not connect to LogiTrack. Check that the API is running and try again.";
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The sign-in request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The sign-in service returned an unexpected response. Please try again later.";
+        }
+        finally
+        {
+            _form.Password = string.Empty;
+            _isSubmitting = false;
+        }
+    }
+
+    private sealed class LoginForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.EmailAddress]
+        [System.ComponentModel.DataAnnotations.StringLength(254)]
+        public string Email { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(256, MinimumLength = 1)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

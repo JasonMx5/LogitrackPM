@@ -1,0 +1,117 @@
+@page "/inventory"
+@inject InventoryApiClient InventoryApi
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Inventory | LogiTrack</PageTitle>
+
+<section class="shop-shell" aria-labelledby="inventory-heading">
+    <header class="shop-heading">
+        <div>
+            <p class="login-eyebrow">THE CATALOG</p>
+            <h1 id="inventory-heading">Inventory</h1>
+            <p class="shop-subtitle">Browse products currently available in LogiTrack.</p>
+        </div>
+        <div class="shop-actions">
+            <span class="product-count">@_products.Count products</span>
+            <button class="shop-signout" type="button" @onclick="SignOut">Sign out</button>
+        </div>
+    </header>
+
+    @if (_isLoading)
+    {
+        <p class="shop-state" role="status">Loading inventory...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <div class="login-error" role="alert">@_errorMessage</div>
+        <button class="shop-retry" type="button" @onclick="LoadProductsAsync">Try again</button>
+    }
+    else if (_products.Count == 0)
+    {
+        <p class="shop-state">No inventory products are available yet.</p>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var product in _products)
+            {
+                <article class="product-card" @key="product.ItemId">
+                    <div class="product-art" aria-hidden="true">
+                        <span class="product-art-mark">LT</span>
+                        <span class="product-art-id">ITEM-@product.ItemId.ToString("D4")</span>
+                    </div>
+                    <div class="product-details">
+                        <div class="product-topline">
+                            <span class="product-stock @(product.Quantity > 0 ? "in-stock" : "out-of-stock")">
+                                @(product.Quantity > 0 ? "In stock" : "Out of stock")
+                            </span>
+                            <span class="product-location">@product.Location</span>
+                        </div>
+                        <h2>@product.Name</h2>
+                        <div class="product-quantity">
+                            <span>Available quantity</span>
+                            <strong>@product.Quantity</strong>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+        <p class="shop-note">Cart and checkout will be added in a later step.</p>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<InventoryProduct> _products = Array.Empty<InventoryProduct>();
+    private string? _errorMessage;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _products = await InventoryApi.GetProductsAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Could not load inventory. Check the API connection and try again.";
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The inventory request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The inventory service returned an unexpected response.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void SignOut()
+    {
+        Session.Clear();
+        Navigation.NavigateTo("/login", replace: true);
+    }
+}

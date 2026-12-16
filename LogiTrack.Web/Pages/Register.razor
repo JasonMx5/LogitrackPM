@@ -1,0 +1,134 @@
+@page "/register"
+@inject AuthApiClient AuthApi
+
+<PageTitle>Create account | LogiTrack</PageTitle>
+
+<section class="login-card" aria-labelledby="register-heading">
+    <div class="login-brand-mark" aria-hidden="true">L</div>
+    <p class="login-eyebrow">INVENTORY &amp; ORDER MANAGEMENT</p>
+    <h1 id="register-heading">Create your account</h1>
+    <p class="login-subtitle">Register to browse the LogiTrack inventory.</p>
+
+    @if (_submitted)
+    {
+        <div class="login-success" role="status">
+            @_successMessage
+        </div>
+        <p class="login-register-prompt">
+            Already confirmed? <NavLink href="/login">Sign in</NavLink>
+        </p>
+    }
+    else
+    {
+        <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+            <DataAnnotationsValidator />
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <div class="login-error" role="alert">@_errorMessage</div>
+            }
+
+            <div class="login-field">
+                <label for="register-email">Email address</label>
+                <InputText id="register-email"
+                           class="form-control"
+                           type="email"
+                           autocomplete="email"
+                           inputmode="email"
+                           maxlength="254"
+                           @bind-Value="_form.Email" />
+                <ValidationMessage For="@(() => _form.Email)" />
+            </div>
+
+            <div class="login-field">
+                <label for="register-password">Password</label>
+                <InputText id="register-password"
+                           class="form-control"
+                           type="password"
+                           autocomplete="new-password"
+                           maxlength="256"
+                           @bind-Value="_form.Password" />
+                <ValidationMessage For="@(() => _form.Password)" />
+                <small class="form-help">Use at least 12 characters with uppercase, lowercase, a number, and a symbol.</small>
+            </div>
+
+            <div class="login-field">
+                <label for="confirm-password">Confirm password</label>
+                <InputText id="confirm-password"
+                           class="form-control"
+                           type="password"
+                           autocomplete="new-password"
+                           maxlength="256"
+                           @bind-Value="_form.ConfirmPassword" />
+                <ValidationMessage For="@(() => _form.ConfirmPassword)" />
+            </div>
+
+            <button class="login-button" type="submit" disabled="@_isSubmitting">
+                @(_isSubmitting ? "Creating account..." : "Create account")
+            </button>
+        </EditForm>
+
+        <p class="login-register-prompt">
+            Already have an account? <NavLink href="/login">Sign in</NavLink>
+        </p>
+    }
+
+    <p class="login-security-note">
+        We’ll send a confirmation link to your email. You must confirm it before signing in.
+    </p>
+</section>
+
+@code {
+    private readonly RegisterForm _form = new();
+    private string? _errorMessage;
+    private string? _successMessage;
+    private bool _isSubmitting;
+    private bool _submitted;
+
+    private async Task SubmitAsync()
+    {
+        _isSubmitting = true;
+        _errorMessage = null;
+
+        try
+        {
+            _errorMessage = await AuthApi.RegisterAsync(_form.Email, _form.Password);
+            if (_errorMessage is null)
+            {
+                _successMessage =
+                    "If this account can be registered, a confirmation email will be sent. Check your inbox and confirm your email before signing in.";
+                _submitted = true;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Could not connect to LogiTrack. Check that the API is running and try again.";
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The registration request timed out. Please try again.";
+        }
+        finally
+        {
+            _form.Password = string.Empty;
+            _form.ConfirmPassword = string.Empty;
+            _isSubmitting = false;
+        }
+    }
+
+    private sealed class RegisterForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.EmailAddress]
+        [System.ComponentModel.DataAnnotations.StringLength(254)]
+        public string Email { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(256, MinimumLength = 12)]
+        public string Password { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.Compare(nameof(Password))]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

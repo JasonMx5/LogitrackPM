@@ -165,12 +165,11 @@ namespace LogiTrack.Controllers
 
                 foreach (var cartItem in cart.Items)
                 {
-                    var updatedRows = await _context.Database.ExecuteSqlCommandAsync(
-                        "UPDATE \"InventoryItems\" " +
-                        "SET \"Quantity\" = \"Quantity\" - {0} " +
-                        "WHERE \"ItemId\" = {1} AND \"Quantity\" >= {0}",
-                        cartItem.Quantity,
-                        cartItem.InventoryItemId);
+                    var updatedRows = await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $@"UPDATE ""InventoryItems""
+SET ""Quantity"" = ""Quantity"" - {cartItem.Quantity}
+WHERE ""ItemId"" = {cartItem.InventoryItemId}
+AND ""Quantity"" >= {cartItem.Quantity}");
 
                     if (updatedRows != 1)
                     {
