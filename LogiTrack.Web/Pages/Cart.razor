@@ -1,0 +1,175 @@
+@page "/cart"
+@inject ShoppingCartApiClient ShoppingCart
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Shopping cart | LogiTrack</PageTitle>
+
+<section class="cart-shell" aria-labelledby="cart-heading">
+    <header class="cart-heading">
+        <div>
+            <p class="login-eyebrow">YOUR SELECTION</p>
+            <h1 id="cart-heading">Shopping cart</h1>
+            <p class="shop-subtitle">Your cart is saved to your account for up to 30 days.</p>
+        </div>
+        <NavLink class="cart-continue-link" href="/inventory">Continue shopping</NavLink>
+    </header>
+
+    @if (_isLoading)
+    {
+        <p class="shop-state" role="status">Loading your cart...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <div class="login-error" role="alert">@_errorMessage</div>
+        <button class="shop-retry" type="button" @onclick="LoadCartAsync">Try again</button>
+    }
+    else if (_cart is null || _cart.Items.Count == 0)
+    {
+        <div class="cart-empty">
+            <h2>Your cart is empty</h2>
+            <p>Browse the inventory and add products to get started.</p>
+            <NavLink class="product-cart-button cart-shop-link" href="/inventory">
+                Browse inventory
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="login-success" role="status">@_statusMessage</div>
+        }
+
+        <div class="cart-summary">
+            <span>@_cart.Items.Count product types</span>
+            <strong>@ShoppingCart.ItemCount items</strong>
+        </div>
+
+        <div class="cart-list">
+            @foreach (var item in _cart.Items)
+            {
+                <article class="cart-item" @key="item.InventoryItemId">
+                    <div class="cart-item-info">
+                        <h2>@item.Name</h2>
+                        <p>Item #@item.InventoryItemId · @item.Location</p>
+                        <p>@item.Quantity in cart · @item.AvailableQuantity available</p>
+                    </div>
+                    <div class="cart-item-actions">
+                        <button class="cart-add-button"
+                                type="button"
+                                disabled="@(_updatingItemId.HasValue || item.Quantity >= item.AvailableQuantity)"
+                                @onclick="() => AddOneAsync(item)">
+                            @(_updatingItemId == item.InventoryItemId ? "Updating..." : "Add one")
+                        </button>
+                        <button class="cart-remove-button"
+                                type="button"
+                                disabled="@(_updatingItemId.HasValue)"
+                                @onclick="() => RemoveAsync(item)">
+                            Remove
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private ShoppingCartSnapshot? _cart;
+    private string? _errorMessage;
+    private string? _statusMessage;
+    private int? _updatingItemId;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadCartAsync();
+    }
+
+    private async Task LoadCartAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _cart = await ShoppingCart.GetCartAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The cart request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The cart service returned an unexpected response.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task AddOneAsync(ShoppingCartLine item)
+    {
+        await UpdateItemAsync(item, remove: false);
+    }
+
+    private async Task RemoveAsync(ShoppingCartLine item)
+    {
+        await UpdateItemAsync(item, remove: true);
+    }
+
+    private async Task UpdateItemAsync(ShoppingCartLine item, bool remove)
+    {
+        _updatingItemId = item.InventoryItemId;
+        _errorMessage = null;
+        _statusMessage = null;
+
+        try
+        {
+            _cart = remove
+                ? await ShoppingCart.RemoveItemAsync(item.InventoryItemId)
+                : await ShoppingCart.AddItemAsync(item.InventoryItemId, 1);
+            _statusMessage = remove
+                ? $"{item.Name} removed from your cart."
+                : $"Added one more {item.Name}.";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The cart request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The cart service returned an unexpected response.";
+        }
+        finally
+        {
+            _updatingItemId = null;
+        }
+    }
+}

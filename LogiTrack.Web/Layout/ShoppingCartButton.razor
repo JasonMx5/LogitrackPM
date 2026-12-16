@@ -1,0 +1,42 @@
+@implements IDisposable
+@inject AuthenticationSession Session
+@inject ShoppingCartApiClient ShoppingCart
+
+@if (Session.IsAuthenticated)
+{
+    <NavLink class="floating-cart-button"
+             href="/cart"
+             aria-label="@($"Shopping cart, {ShoppingCart.ItemCount} items")">
+        <span aria-hidden="true">Cart</span>
+        <span class="floating-cart-count">@ShoppingCart.ItemCount</span>
+    </NavLink>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Session.Changed += HandleSessionChanged;
+        ShoppingCart.Changed += HandleCartChanged;
+    }
+
+    private void HandleSessionChanged()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            ShoppingCart.Clear();
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleCartChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= HandleSessionChanged;
+        ShoppingCart.Changed -= HandleCartChanged;
+    }
+}

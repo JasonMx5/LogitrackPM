@@ -5,7 +5,7 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
   "mainAssemblyName": "LogiTrack.Web",
   "applicationEnvironment": "Development",
   "resources": {
-    "hash": "sha256-uJ5VhvzgqTFgJ+rXCNP9Y0q7JvqOhFF2is5O8dkv254=",
+    "hash": "sha256-+ZXHiExQu1sa/PO6EFne3QOWvEFxxiUfqoPG3d3F2Ak=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.6ilbvndvcf.js"
@@ -1242,16 +1242,16 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
       },
       {
         "virtualPath": "LogiTrack.Web.wasm",
-        "name": "LogiTrack.Web.2evidxnn7m.wasm",
-        "hash": "sha256-avDa+DR/wSEGCI1QWSzo8dCzy+dNlb/HSd7kBOMhXqU=",
+        "name": "LogiTrack.Web.wg8j6u2ozo.wasm",
+        "hash": "sha256-oM+d6SocfjhqDDFdqVzH1RASX5RhuwlmNupTSe4BVb4=",
         "cache": "force-cache"
       }
     ],
     "pdb": [
       {
         "virtualPath": "LogiTrack.Web.pdb",
-        "name": "LogiTrack.Web.fcfm6cbfq7.pdb",
-        "hash": "sha256-L91KAD9syABP5oihThEu8JPf/U4y5NQL4+84Z28Xr/E=",
+        "name": "LogiTrack.Web.kvclq02c1d.pdb",
+        "hash": "sha256-kFFoXiwFB4yC7hrpKUggWuewLyOXG9C43W+iPVXg8Sk=",
         "cache": "force-cache"
       }
     ],

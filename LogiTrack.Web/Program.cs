@@ -23,5 +23,6 @@ builder.Services.AddScoped(_ => new HttpClient
 builder.Services.AddScoped<AuthenticationSession>();
 builder.Services.AddScoped<AuthApiClient>();
 builder.Services.AddScoped<InventoryApiClient>();
+builder.Services.AddScoped<ShoppingCartApiClient>();
 
 await builder.Build().RunAsync();

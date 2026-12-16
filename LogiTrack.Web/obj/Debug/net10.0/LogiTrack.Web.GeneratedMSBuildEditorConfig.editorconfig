@@ -33,6 +33,14 @@ build_property.EnableCodeStyleSeverity =
 build_metadata.AdditionalFiles.TargetPath = QXBwLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
+[C:/Users/jason/Documents/GitHub/LogitrackPM/LogiTrack.Web/Layout/ShoppingCartButton.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XFNob3BwaW5nQ2FydEJ1dHRvbi5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/jason/Documents/GitHub/LogitrackPM/LogiTrack.Web/Pages/Cart.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FydC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
 [C:/Users/jason/Documents/GitHub/LogitrackPM/LogiTrack.Web/Pages/Counter.razor]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ291bnRlci5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 

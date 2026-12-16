@@ -56,7 +56,7 @@ namespace LogiTrack
                 .ToArray();
             services.AddCors(options => options.AddPolicy("LogiTrackWeb", policy =>
                 policy.WithOrigins(allowedOrigins)
-                    .WithMethods("GET", "POST")
+                    .WithMethods("GET", "POST", "DELETE")
                     .WithHeaders("Content-Type", "Authorization")));
             services.AddIdentity<ApplicationUser, IdentityRole>(options =>
                 {

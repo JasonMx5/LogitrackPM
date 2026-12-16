@@ -5,6 +5,8 @@ public sealed class AuthenticationSession
     private string? _accessToken;
     private DateTimeOffset _expiresAt;
 
+    public event Action? Changed;
+
     public bool IsAuthenticated
     {
         get
@@ -26,11 +28,18 @@ public sealed class AuthenticationSession
     {
         _accessToken = accessToken;
         _expiresAt = expiresAt;
+        Changed?.Invoke();
     }
 
     public void Clear()
     {
+        if (_accessToken is null)
+        {
+            return;
+        }
+
         _accessToken = null;
         _expiresAt = default;
+        Changed?.Invoke();
     }
 }

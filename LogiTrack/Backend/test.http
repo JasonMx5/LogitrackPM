@@ -120,7 +120,7 @@ Authorization: Bearer {{accessToken}}
 DELETE {{baseUrl}}/api/cart/items/{{inventoryItemId}}
 Authorization: Bearer {{accessToken}}
 
-### Manager-only inventory write (expected 403 for regular users)
+Manager-only inventory write (expected 403 for regular users)
 POST {{baseUrl}}/api/inventory
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
@@ -130,3 +130,9 @@ Authorization: Bearer {{accessToken}}
   "quantity": 8,
   "location": "Warehouse A"
 }
+###
+
+POST https://localhost:5001/api/auth/resend-confirmation
+Content-Type: application/json
+
+{"email":"jasonmx95@gmail.com"}
