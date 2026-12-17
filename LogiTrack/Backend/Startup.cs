@@ -79,8 +79,12 @@ namespace LogiTrack
                 .AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(options =>
                 options.TokenLifespan = TimeSpan.FromHours(1));
-            services.Configure<SmtpOptions>(Configuration.GetSection("Smtp"));
-            services.AddTransient<IEmailSender, SmtpEmailSender>();
+            services.Configure<ResendOptions>(Configuration.GetSection("Resend"));
+            services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+            {
+                client.BaseAddress = new Uri("https://api.resend.com/");
+                client.Timeout = TimeSpan.FromSeconds(15);
+            });
             services.AddScoped<AuthRateLimitFilter>();
             services.AddAuthentication(options =>
                 {
@@ -147,33 +151,15 @@ namespace LogiTrack
 
         private void ValidateProductionConfiguration()
         {
-            var smtpHost = Configuration["Smtp:Host"];
-            var fromEmail = Configuration["Smtp:FromEmail"];
-            var smtpUserName = Configuration["Smtp:UserName"];
-            var smtpPassword = Configuration["Smtp:Password"];
+            var resendApiKey = Configuration["Resend:ApiKey"];
+            var fromEmail = Configuration["Resend:FromEmail"];
             var apiBaseUrl = Configuration["Auth:PublicApiBaseUrl"];
             var webBaseUrl = Configuration["Auth:PublicWebBaseUrl"];
 
-            if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(fromEmail))
+            if (string.IsNullOrWhiteSpace(resendApiKey) || string.IsNullOrWhiteSpace(fromEmail))
             {
                 throw new InvalidOperationException(
-                    "Configure Smtp:Host and Smtp:FromEmail for production email delivery.");
-            }
-
-            if (string.IsNullOrWhiteSpace(smtpUserName) != string.IsNullOrWhiteSpace(smtpPassword))
-            {
-                throw new InvalidOperationException(
-                    "Configure both Smtp:UserName and Smtp:Password, or neither.");
-            }
-
-            int smtpPort;
-            if (!int.TryParse(Configuration["Smtp:Port"], out smtpPort) ||
-                smtpPort < 1 ||
-                smtpPort > 65535 ||
-                smtpPort == 465)
-            {
-                throw new InvalidOperationException(
-                    "Configure an SMTP STARTTLS port (typically 587); implicit TLS port 465 is not supported.");
+                    "Configure Resend:ApiKey and Resend:FromEmail for production email delivery.");
             }
 
             Uri apiUri;

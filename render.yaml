@@ -28,20 +28,14 @@ services:
       - key: Auth__PublicApiBaseUrl
         value: https://logitrackpm.onrender.com
       - key: Auth__PublicWebBaseUrl
-        value: https://logitrack-web.onrender.com
+        value: https://logitrackpm-web.onrender.com
       - key: Cors__AllowedOrigins__0
-        value: https://logitrack-web.onrender.com
-      - key: Smtp__Host
-        value: smtp.resend.com
-      - key: Smtp__Port
-        value: 587
-      - key: Smtp__UserName
-        value: resend
-      - key: Smtp__Password
+        value: https://logitrackpm-web.onrender.com
+      - key: Resend__ApiKey
         sync: false
-      - key: Smtp__FromEmail
+      - key: Resend__FromEmail
         value: no-reply@momosbot5000.dev
-      - key: Smtp__FromName
+      - key: Resend__FromName
         value: LogiTrack
 
   - type: web

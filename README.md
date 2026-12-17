@@ -18,7 +18,7 @@ LogiTrack is an inventory and order-management demo built with ASP.NET Core and 
 - .NET 10, ASP.NET Core Web API, Entity Framework Core, Neon PostgreSQL (Npgsql), and ASP.NET Core Identity
 - JWT bearer authentication
 - Blazor WebAssembly frontend
-- SMTP email delivery (configured for Resend in the Render Blueprint)
+- Email delivery through the Resend HTTPS API
 - Render deployment configuration, Neon PostgreSQL, and GitHub Actions CI
 
 ## Repository layout
@@ -35,7 +35,7 @@ render.yaml               Render service definitions and runtime configuration
 ### Requirements
 
 - .NET 10 SDK
-- SMTP credentials if you want to test registration confirmation or password-reset email
+- A Resend API key and verified sender address if you want to test registration confirmation or password-reset email
 
 ### Configure the API
 
@@ -47,7 +47,7 @@ The API also requires a JWT signing key of at least 32 bytes. Store it in .NET U
 dotnet user-secrets set "Jwt:Key" "<random-secret-at-least-32-bytes>" --project LogiTrack/Backend/LogiTrack.csproj
 ```
 
-For email workflows, configure `Smtp:Host`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, and `Smtp:FromEmail` in User Secrets. Use your Resend SMTP API key as the SMTP password and a verified sender address. Never commit secrets.
+For email workflows, configure `Resend:ApiKey` and `Resend:FromEmail` in User Secrets. Use a Resend API key and a verified sender address. Never commit secrets.
 
 Apply the database migrations (uses `DATABASE_URL_UNPOOLED`):
 
@@ -83,6 +83,6 @@ Most inventory, cart, and order routes require a bearer access token. See [`Logi
 
 ## Deployment
 
-The repository-root [`render.yaml`](render.yaml) defines the API and frontend services. The API uses Neon PostgreSQL and does not require a Render persistent disk. Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on the Render API service from Neon; the container applies pending migrations before starting the API. The Blueprint generates the JWT signing key; provide the SMTP password when setting up the Blueprint.
+The repository-root [`render.yaml`](render.yaml) defines the API and frontend services. The API uses Neon PostgreSQL and does not require a Render persistent disk. Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on the Render API service from Neon; the container applies pending migrations before starting the API. The Blueprint generates the JWT signing key; provide `Resend__ApiKey` when setting up the Blueprint.
 
 GitHub Actions builds both projects for pull requests and pushes to `main`. After a successful build on `main`, it triggers the API's Render deploy hook. Add the API hook URL in GitHub repository **Settings > Secrets and variables > Actions** as `RENDER_DEPLOY_HOOK_URL`. The frontend deploys through Render's **After CI Checks Pass** auto-deploy setting. See [`LogiTrack/Backend/ARCHITECTURE.md`](LogiTrack/Backend/ARCHITECTURE.md) for additional deployment notes.
