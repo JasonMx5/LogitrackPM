@@ -24,4 +24,4 @@ COPY --from=build /app/publish .
 COPY --from=build /app/efbundle .
 
 EXPOSE 10000
-ENTRYPOINT ["sh", "-c", "set -eu; test -n \"${LOGITRACK_CONNECTION_STRING:-}\"; ./efbundle --connection \"$LOGITRACK_CONNECTION_STRING\"; exec dotnet LogiTrack.dll"]
+ENTRYPOINT ["sh", "-c", "set -eu; if [ -z \"${LOGITRACK_CONNECTION_STRING:-}\" ]; then echo 'LOGITRACK_CONNECTION_STRING must be set before startup.' >&2; exit 1; fi; ./efbundle --connection \"$LOGITRACK_CONNECTION_STRING\"; exec dotnet LogiTrack.dll"]
