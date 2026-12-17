@@ -21,7 +21,7 @@
 - Create the services from the repository-root `render.yaml`. The API uses a persistent disk for SQLite and applies EF Core migrations from a bundle before starting. Persistent disks require a paid Render web-service plan; the static frontend can use the free static-site plan.
 - The Blueprint sets the API runtime variables, including `LOGITRACK_CONNECTION_STRING`, `ASPNETCORE_ENVIRONMENT`, the JWT issuer/audience, public URLs, CORS origin, and Resend SMTP host/user/sender. Render generates `Jwt__Key`; provide the Resend API key as `Smtp__Password` when prompted during initial Blueprint setup. Keep both secrets out of source control.
 - The Blueprint uses `logitrack-api.onrender.com` and `logitrack-web.onrender.com` as its service URLs. If you change either service name or add a custom domain, update the API/web URLs, CORS origin, and frontend API URL build substitution together.
-- GitHub Actions builds both projects on pushes to `main` and pull requests. No production secrets or variables are needed in GitHub Actions: Render reads the runtime configuration from its Blueprint and deploys after GitHub checks pass. Link both Render services to `main` and enable the `checksPass` auto-deploy behavior.
+- GitHub Actions builds both projects on pushes to `main` and pull requests, then triggers the API deploy hook after successful builds on `main`. In GitHub repository **Settings > Secrets and variables > Actions**, add `RENDER_DEPLOY_HOOK_URL` using the API service's hook URL from **Settings > Deploy Hook**. The frontend deploys through Render's `checksPass` auto-deploy; the API's automatic deploy is off to avoid duplicate API deployments.
 
 ## Submission checklist
 
