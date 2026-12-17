@@ -56,7 +56,7 @@ namespace LogiTrack
                 .ToArray();
             services.AddCors(options => options.AddPolicy("LogiTrackWeb", policy =>
                 policy.WithOrigins(allowedOrigins)
-                    .WithMethods("GET", "POST", "DELETE")
+                    .WithMethods("GET", "POST", "PUT", "DELETE")
                     .WithHeaders("Content-Type", "Authorization")));
             services.AddIdentity<ApplicationUser, IdentityRole>(options =>
                 {
@@ -116,12 +116,23 @@ namespace LogiTrack
                 app.UseHsts();
             }
 
-            app.UseHttpsRedirection();
+            if (env.IsDevelopment())
+            {
+                app.UseHttpsRedirection();
+            }
             app.UseRouting();
             app.UseCors("LogiTrackWeb");
             app.UseAuthentication();
             app.UseAuthorization();
-            app.UseEndpoints(endpoints => endpoints.MapControllers());
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+                endpoints.MapGet("/healthz", context =>
+                {
+                    context.Response.StatusCode = 200;
+                    return Task.CompletedTask;
+                });
+            });
         }
 
         private void ValidateProductionConfiguration()
@@ -131,6 +142,7 @@ namespace LogiTrack
             var smtpUserName = Configuration["Smtp:UserName"];
             var smtpPassword = Configuration["Smtp:Password"];
             var apiBaseUrl = Configuration["Auth:PublicApiBaseUrl"];
+            var webBaseUrl = Configuration["Auth:PublicWebBaseUrl"];
 
             if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(fromEmail))
             {
@@ -161,6 +173,15 @@ namespace LogiTrack
             {
                 throw new InvalidOperationException(
                     "Configure Auth:PublicApiBaseUrl with the public HTTPS API URL.");
+            }
+
+            Uri webUri;
+            if (!Uri.TryCreate(webBaseUrl, UriKind.Absolute, out webUri) ||
+                webUri.Scheme != Uri.UriSchemeHttps ||
+                webUri.IsLoopback)
+            {
+                throw new InvalidOperationException(
+                    "Configure Auth:PublicWebBaseUrl with the public HTTPS web URL.");
             }
         }
 

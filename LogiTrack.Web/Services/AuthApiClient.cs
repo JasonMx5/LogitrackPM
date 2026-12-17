@@ -92,6 +92,28 @@ public sealed class AuthApiClient
         return null;
     }
 
+    public async Task<bool> ConfirmEmailAsync(string userId, string token)
+    {
+        var uri = "api/auth/confirm-email?userId=" + Uri.EscapeDataString(userId) +
+            "&token=" + Uri.EscapeDataString(token);
+        using var response = await _httpClient.GetAsync(uri);
+
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            return false;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                "The confirmation service returned an unsuccessful response.",
+                null,
+                response.StatusCode);
+        }
+
+        return true;
+    }
+
     private sealed record CredentialsRequest(string Email, string Password);
 
     private sealed record EmailRequest(string Email);

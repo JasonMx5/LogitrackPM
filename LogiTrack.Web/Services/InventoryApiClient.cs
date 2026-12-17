@@ -18,31 +18,71 @@ public sealed class InventoryApiClient
 
     public async Task<IReadOnlyList<InventoryProduct>> GetProductsAsync()
     {
+        using var request = CreateRequest(HttpMethod.Get, "api/inventory");
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
+
+        var products = await response.Content.ReadFromJsonAsync<List<InventoryProduct>>();
+        return products ?? throw new InvalidDataException(
+            "The inventory service returned an invalid response.");
+    }
+
+    public async Task CreateProductAsync(InventoryProduct product)
+    {
+        using var request = CreateRequest(HttpMethod.Post, "api/inventory");
+        request.Content = JsonContent.Create(product);
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
+    }
+
+    public async Task UpdateProductAsync(InventoryProduct product)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Put,
+            $"api/inventory/{product.ItemId}");
+        request.Content = JsonContent.Create(product);
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
+    }
+
+    public async Task DeleteProductAsync(int itemId)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Delete,
+            $"api/inventory/{itemId}");
+        using var response = await _httpClient.SendAsync(request);
+        await EnsureSuccessAsync(response);
+    }
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, string uri)
+    {
         var accessToken = _session.GetAccessToken();
         if (accessToken is null)
         {
             throw new UnauthorizedAccessException("The sign-in session has expired.");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/inventory");
+        var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return request;
+    }
 
-        using var response = await _httpClient.SendAsync(request);
+    private static Task EnsureSuccessAsync(HttpResponseMessage response)
+    {
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             throw new UnauthorizedAccessException("The sign-in session is no longer valid.");
         }
 
-        if (!response.IsSuccessStatusCode)
+        if (response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException(
-                "The inventory service returned an unsuccessful response.",
-                null,
-                response.StatusCode);
+            return Task.CompletedTask;
         }
 
-        var products = await response.Content.ReadFromJsonAsync<List<InventoryProduct>>();
-        return products ?? throw new InvalidDataException(
-            "The inventory service returned an invalid response.");
+        var message = response.StatusCode == HttpStatusCode.NotFound
+            ? "That inventory item could not be found."
+            : $"The inventory service returned HTTP {(int)response.StatusCode}.";
+
+        throw new HttpRequestException(message, null, response.StatusCode);
     }
 }

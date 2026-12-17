@@ -218,10 +218,24 @@ namespace LogiTrack.Controllers
             return url.TrimEnd('/');
         }
 
+        private string GetPublicWebBaseUrl()
+        {
+            var url = _configuration["Auth:PublicWebBaseUrl"];
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttps &&
+                 !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+            {
+                throw new InvalidOperationException(
+                    "Configure Auth:PublicWebBaseUrl with an absolute HTTPS URL.");
+            }
+
+            return url.TrimEnd('/');
+        }
+
         private async Task TrySendConfirmationEmailAsync(ApplicationUser user)
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            var confirmationUrl = GetPublicApiBaseUrl() + "/api/auth/confirm-email?userId=" +
+            var confirmationUrl = GetPublicWebBaseUrl() + "/confirm-email?userId=" +
                 Uri.EscapeDataString(user.Id) + "&token=" + Uri.EscapeDataString(token) +
                 "&source=email";
 

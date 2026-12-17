@@ -10,6 +10,7 @@
     @if (Session.IsAuthenticated)
     {
         <NavLink class="header-nav-link" href="/inventory">Inventory</NavLink>
+        <NavLink class="header-nav-link" href="/inventory/manage">Manage inventory</NavLink>
         <NavLink class="header-nav-link" href="/orders">Orders</NavLink>
         <button class="header-login-link header-nav-logout" type="button" @onclick="SignOut">
             Log out

@@ -1,0 +1,395 @@
+@page "/inventory/manage"
+@inject InventoryApiClient InventoryApi
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Manage inventory | LogiTrack</PageTitle>
+
+<section class="management-shell" aria-labelledby="management-heading">
+    <header class="management-heading">
+        <div>
+            <p class="login-eyebrow">PRODUCT ADMINISTRATION</p>
+            <h1 id="management-heading">Manage inventory</h1>
+            <p class="shop-subtitle">Add, edit, or remove products from the catalog.</p>
+        </div>
+        <NavLink class="cart-continue-link" href="/inventory">Back to shop</NavLink>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <div class="login-error" role="alert">@_errorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_successMessage))
+    {
+        <div class="login-success" role="status">@_successMessage</div>
+    }
+
+    <section class="management-panel" aria-labelledby="add-product-heading">
+        <h2 id="add-product-heading">Add a product</h2>
+        <EditForm Model="_newProduct" OnValidSubmit="CreateProductAsync">
+            <DataAnnotationsValidator />
+            <div class="management-form-grid">
+                <div class="login-field">
+                    <label for="new-product-name">Product name</label>
+                    <InputText id="new-product-name"
+                               class="form-control"
+                               maxlength="200"
+                               @bind-Value="_newProduct.Name" />
+                    <ValidationMessage For="@(() => _newProduct.Name)" />
+                </div>
+                <div class="login-field">
+                    <label for="new-product-quantity">Quantity</label>
+                    <InputNumber id="new-product-quantity"
+                                 class="form-control"
+                                 min="0"
+                                 @bind-Value="_newProduct.Quantity" />
+                    <ValidationMessage For="@(() => _newProduct.Quantity)" />
+                </div>
+                <div class="login-field">
+                    <label for="new-product-location">Location</label>
+                    <InputText id="new-product-location"
+                               class="form-control"
+                               maxlength="200"
+                               @bind-Value="_newProduct.Location" />
+                    <ValidationMessage For="@(() => _newProduct.Location)" />
+                </div>
+            </div>
+            <button class="login-button management-submit"
+                    type="submit"
+                    disabled="@_isSaving">
+                @(_isSaving ? "Adding product..." : "Add product")
+            </button>
+        </EditForm>
+    </section>
+
+    <section class="management-products" aria-labelledby="products-heading">
+        <div class="management-list-heading">
+            <h2 id="products-heading">Products</h2>
+            @if (!_isLoading)
+            {
+                <span class="product-count">@_products.Count products</span>
+            }
+        </div>
+
+        @if (_isLoading)
+        {
+            <p class="shop-state" role="status">Loading products...</p>
+        }
+        else if (_products.Count == 0)
+        {
+            <p class="shop-state">No inventory products are available.</p>
+        }
+        else
+        {
+            <div class="management-product-list">
+                @foreach (var product in _products)
+                {
+                    <article class="management-product" @key="product.ItemId">
+                        @if (_editingItemId == product.ItemId)
+                        {
+                            <EditForm Model="_editProduct" OnValidSubmit="SaveProductAsync">
+                                <DataAnnotationsValidator />
+                                <div class="management-form-grid">
+                                    <div class="login-field">
+                                        <label for="@($"edit-name-{product.ItemId}")">Product name</label>
+                                        <InputText id="@($"edit-name-{product.ItemId}")"
+                                                   class="form-control"
+                                                   maxlength="200"
+                                                   @bind-Value="_editProduct.Name" />
+                                        <ValidationMessage For="@(() => _editProduct.Name)" />
+                                    </div>
+                                    <div class="login-field">
+                                        <label for="@($"edit-quantity-{product.ItemId}")">Quantity</label>
+                                        <InputNumber id="@($"edit-quantity-{product.ItemId}")"
+                                                     class="form-control"
+                                                     min="0"
+                                                     @bind-Value="_editProduct.Quantity" />
+                                        <ValidationMessage For="@(() => _editProduct.Quantity)" />
+                                    </div>
+                                    <div class="login-field">
+                                        <label for="@($"edit-location-{product.ItemId}")">Location</label>
+                                        <InputText id="@($"edit-location-{product.ItemId}")"
+                                                   class="form-control"
+                                                   maxlength="200"
+                                                   @bind-Value="_editProduct.Location" />
+                                        <ValidationMessage For="@(() => _editProduct.Location)" />
+                                    </div>
+                                </div>
+                                <div class="management-actions">
+                                    <button class="cart-add-button"
+                                            type="submit"
+                                            disabled="@_isSaving">
+                                        Save changes
+                                    </button>
+                                    <button class="cart-remove-button"
+                                            type="button"
+                                            disabled="@_isSaving"
+                                            @onclick="CancelEdit">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </EditForm>
+                        }
+                        else
+                        {
+                            <div class="management-product-info">
+                                <span class="product-art-id">ITEM-@product.ItemId.ToString("D4")</span>
+                                <h3>@product.Name</h3>
+                                <p>Quantity: @product.Quantity · Location: @product.Location</p>
+                            </div>
+                            <div class="management-actions">
+                                @if (_confirmDeleteItemId == product.ItemId)
+                                {
+                                    <span class="management-delete-prompt">Remove this product?</span>
+                                    <button class="cart-remove-button"
+                                            type="button"
+                                            disabled="@_isSaving"
+                                            @onclick="() => DeleteProductAsync(product)">
+                                        Confirm delete
+                                    </button>
+                                    <button class="shop-retry"
+                                            type="button"
+                                            disabled="@_isSaving"
+                                            @onclick="CancelDelete">
+                                        Keep
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="cart-add-button"
+                                            type="button"
+                                            disabled="@_isSaving"
+                                            @onclick="() => BeginEdit(product)">
+                                        Edit
+                                    </button>
+                                    <button class="cart-remove-button"
+                                            type="button"
+                                            disabled="@_isSaving"
+                                            @onclick="() => RequestDelete(product.ItemId)">
+                                        Delete
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private readonly ProductForm _newProduct = new();
+    private ProductForm _editProduct = new();
+    private IReadOnlyList<InventoryProduct> _products = Array.Empty<InventoryProduct>();
+    private string? _errorMessage;
+    private string? _successMessage;
+    private int? _editingItemId;
+    private int? _confirmDeleteItemId;
+    private bool _isLoading = true;
+    private bool _isSaving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _products = await InventoryApi.GetProductsAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The inventory request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The inventory service returned an unexpected response.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task CreateProductAsync()
+    {
+        _isSaving = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            await InventoryApi.CreateProductAsync(new InventoryProduct
+            {
+                Name = _newProduct.Name.Trim(),
+                Quantity = _newProduct.Quantity,
+                Location = _newProduct.Location.Trim()
+            });
+            _newProduct.Name = string.Empty;
+            _newProduct.Quantity = 0;
+            _newProduct.Location = string.Empty;
+            _successMessage = "Product added to inventory.";
+            await LoadProductsAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The inventory request timed out. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void BeginEdit(InventoryProduct product)
+    {
+        _errorMessage = null;
+        _successMessage = null;
+        _confirmDeleteItemId = null;
+        _editingItemId = product.ItemId;
+        _editProduct = new ProductForm
+        {
+            Name = product.Name,
+            Quantity = product.Quantity,
+            Location = product.Location
+        };
+    }
+
+    private async Task SaveProductAsync()
+    {
+        if (!_editingItemId.HasValue)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            await InventoryApi.UpdateProductAsync(new InventoryProduct
+            {
+                ItemId = _editingItemId.Value,
+                Name = _editProduct.Name.Trim(),
+                Quantity = _editProduct.Quantity,
+                Location = _editProduct.Location.Trim()
+            });
+            _successMessage = "Product updated.";
+            _editingItemId = null;
+            await LoadProductsAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The inventory request timed out. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void CancelEdit()
+    {
+        _editingItemId = null;
+    }
+
+    private void RequestDelete(int itemId)
+    {
+        _errorMessage = null;
+        _successMessage = null;
+        _editingItemId = null;
+        _confirmDeleteItemId = itemId;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmDeleteItemId = null;
+    }
+
+    private async Task DeleteProductAsync(InventoryProduct product)
+    {
+        _isSaving = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            await InventoryApi.DeleteProductAsync(product.ItemId);
+            _confirmDeleteItemId = null;
+            _successMessage = $"{product.Name} removed from inventory.";
+            await LoadProductsAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The inventory request timed out. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private sealed class ProductForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(200)]
+        public string Name { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
+        public int Quantity { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(200)]
+        public string Location { get; set; } = string.Empty;
+    }
+}

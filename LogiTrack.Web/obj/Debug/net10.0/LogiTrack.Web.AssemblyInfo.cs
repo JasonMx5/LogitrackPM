@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LogiTrack.Web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f864c5d38dc2b85dc09a42aadc74c8348f0d607c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5e645d82dd42258f26404c34fa333aec01d0fe38")]
 [assembly: System.Reflection.AssemblyProductAttribute("LogiTrack.Web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LogiTrack.Web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

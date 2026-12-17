@@ -1,0 +1,99 @@
+@page "/confirm-email"
+@inject AuthApiClient AuthApi
+
+<PageTitle>Email confirmation | LogiTrack</PageTitle>
+
+<section class="login-card confirmation-card" aria-labelledby="confirmation-heading">
+    <div class="login-brand-mark" aria-hidden="true">L</div>
+    <p class="login-eyebrow">ACCOUNT VERIFICATION</p>
+
+    @if (_isLoading)
+    {
+        <h1 id="confirmation-heading">Confirming your email</h1>
+        <p class="login-subtitle" role="status">Please wait while we verify your link.</p>
+    }
+    else if (_isConfirmed)
+    {
+        <h1 id="confirmation-heading">Registration successful</h1>
+        <p class="login-subtitle">
+            Your email is confirmed. You can now sign in to LogiTrack.
+        </p>
+        <NavLink class="login-button confirmation-link" href="/login">Continue to sign in</NavLink>
+    }
+    else if (_serviceUnavailable)
+    {
+        <h1 id="confirmation-heading">Could not verify your email</h1>
+        <p class="login-subtitle">
+            The confirmation service is temporarily unavailable. Try again shortly.
+        </p>
+        <button class="login-button" type="button" @onclick="ConfirmAsync">Try again</button>
+    }
+    else
+    {
+        <p class="login-eyebrow confirmation-not-found-code">404</p>
+        <h1 id="confirmation-heading">Confirmation link not found</h1>
+        <p class="login-subtitle">
+            This link is missing, invalid, or expired. Request a new confirmation email and use its latest link.
+        </p>
+        <NavLink class="login-register-prompt confirmation-retry-link" href="/register">
+            Return to account registration
+        </NavLink>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "userId")]
+    public string? UserId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    private bool _isLoading;
+    private bool _isConfirmed;
+    private bool _serviceUnavailable;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Token))
+        {
+            _isLoading = false;
+            _isConfirmed = false;
+            _serviceUnavailable = false;
+            return;
+        }
+
+        await ConfirmAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Token))
+        {
+            _isLoading = false;
+            _isConfirmed = false;
+            _serviceUnavailable = false;
+            return;
+        }
+
+        _isLoading = true;
+        _isConfirmed = false;
+        _serviceUnavailable = false;
+
+        try
+        {
+            _isConfirmed = await AuthApi.ConfirmEmailAsync(UserId, Token);
+        }
+        catch (HttpRequestException)
+        {
+            _serviceUnavailable = true;
+        }
+        catch (TaskCanceledException)
+        {
+            _serviceUnavailable = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

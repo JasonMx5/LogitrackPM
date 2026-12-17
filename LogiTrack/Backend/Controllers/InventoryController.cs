@@ -42,9 +42,15 @@ namespace LogiTrack.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Manager")]
         public async Task<ActionResult<InventoryItem>> Post([FromBody] InventoryItem item)
         {
+            if (item.ItemId != 0)
+            {
+                return BadRequest(new { message = "New inventory items must not include an ID." });
+            }
+
+            item.Name = item.Name.Trim();
+            item.Location = item.Location.Trim();
             _context.InventoryItems.Add(item);
             await _context.SaveChangesAsync();
             _cache.Remove(CacheKeys.InventoryItems);
@@ -52,8 +58,32 @@ namespace LogiTrack.Controllers
             return Ok(item);
         }
 
+        [HttpPut("{id}")]
+        public async Task<ActionResult<InventoryItem>> Put(
+            int id,
+            [FromBody] InventoryItem item)
+        {
+            if (id != item.ItemId)
+            {
+                return BadRequest(new { message = "The route ID must match the item ID." });
+            }
+
+            var existingItem = await _context.InventoryItems.FindAsync(id);
+            if (existingItem == null)
+            {
+                return NotFound();
+            }
+
+            existingItem.Name = item.Name.Trim();
+            existingItem.Quantity = item.Quantity;
+            existingItem.Location = item.Location.Trim();
+            await _context.SaveChangesAsync();
+            _cache.Remove(CacheKeys.InventoryItems);
+
+            return Ok(existingItem);
+        }
+
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Manager")]
         public async Task<IActionResult> Delete(int id)
         {
             var item = await _context.InventoryItems.FindAsync(id);
