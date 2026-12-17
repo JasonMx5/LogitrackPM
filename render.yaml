@@ -2,9 +2,9 @@ services:
   - type: web
     name: logitrack-api
     runtime: docker
-    rootDir: LogiTrack/Backend
-    dockerfilePath: Dockerfile
-    dockerContext: .
+    rootDir: .
+    dockerfilePath: LogiTrack/Backend/Dockerfile
+    dockerContext: LogiTrack/Backend
     plan: 0.5c-512mb
     autoDeployTrigger: off
     healthCheckPath: /healthz
