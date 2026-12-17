@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "+yP/T4FfNlk=",
+  "dgSpecHash": "A2M3hH8ojQE=",
   "success": true,
   "projectFilePath": "C:\\Users\\jason\\Documents\\GitHub\\LogitrackPM\\LogiTrack\\Backend\\LogiTrack.csproj",
   "expectedPackageFiles": [
@@ -45,8 +45,7 @@
     "C:\\Users\\jason\\.nuget\\packages\\system.composition.hosting\\9.0.0\\system.composition.hosting.9.0.0.nupkg.sha512",
     "C:\\Users\\jason\\.nuget\\packages\\system.composition.runtime\\9.0.0\\system.composition.runtime.9.0.0.nupkg.sha512",
     "C:\\Users\\jason\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512",
-    "C:\\Users\\jason\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.25.0\\system.identitymodel.tokens.jwt.8.25.0.nupkg.sha512",
-    "C:\\Users\\jason\\.nuget\\packages\\microsoft.netcore.app.host.linux-x64\\10.0.15\\microsoft.netcore.app.host.linux-x64.10.0.15.nupkg.sha512"
+    "C:\\Users\\jason\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.25.0\\system.identitymodel.tokens.jwt.8.25.0.nupkg.sha512"
   ],
   "logs": []
 }

@@ -1,10 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-ENV Jwt__Key=build-only-placeholder-key-that-is-at-least-32-bytes
-ENV Jwt__Issuer=LogiTrack
-ENV Jwt__Audience=LogiTrackClients
-
 COPY . .
 RUN set -eu; \
     PROJECT="$(find /src -name LogiTrack.csproj -print -quit)"; \
