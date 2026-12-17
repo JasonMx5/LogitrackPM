@@ -9,19 +9,11 @@ RUN set -eu; \
         exit 1; \
     fi; \
     dotnet restore "$PROJECT" --runtime linux-x64; \
-    dotnet publish "$PROJECT" --configuration Release --no-restore --output /app/publish; \
-    dotnet tool install --tool-path /tools dotnet-ef --version 10.0.16; \
-    /tools/dotnet-ef migrations bundle \
-        --project "$PROJECT" \
-        --configuration Release \
-        --self-contained \
-        --runtime linux-x64 \
-        --output /app/efbundle
+    dotnet publish "$PROJECT" --configuration Release --no-restore --output /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
-COPY --from=build /app/efbundle .
 
 EXPOSE 10000
-ENTRYPOINT ["sh", "-c", "set -eu; if [ -z \"${LOGITRACK_CONNECTION_STRING:-}\" ]; then echo 'LOGITRACK_CONNECTION_STRING must be set before startup.' >&2; exit 1; fi; ./efbundle --connection \"$LOGITRACK_CONNECTION_STRING\"; exec dotnet LogiTrack.dll"]
+ENTRYPOINT ["sh", "-c", "set -eu; dotnet LogiTrack.dll --migrate-only; exec dotnet LogiTrack.dll"]

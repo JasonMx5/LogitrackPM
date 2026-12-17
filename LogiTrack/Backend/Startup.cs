@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +49,14 @@ namespace LogiTrack
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
 
             services.AddMemoryCache();
-            services.AddDbContext<LogiTrackContext>();
+            var connectionString = Configuration["LOGITRACK_CONNECTION_STRING"];
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException("Set LOGITRACK_CONNECTION_STRING.");
+            }
+
+            services.AddDbContext<LogiTrackContext>(options =>
+                options.UseNpgsql(connectionString));
             var allowedOrigins = Configuration.GetSection("Cors:AllowedOrigins")
                 .GetChildren()
                 .Select(origin => origin.Value)
@@ -127,10 +135,12 @@ namespace LogiTrack
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapGet("/healthz", context =>
+                endpoints.MapGet("/healthz", async context =>
                 {
-                    context.Response.StatusCode = 200;
-                    return Task.CompletedTask;
+                    var database = context.RequestServices.GetRequiredService<LogiTrackContext>();
+                    context.Response.StatusCode = await database.Database.CanConnectAsync()
+                        ? 200
+                        : 503;
                 });
             });
         }

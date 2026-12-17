@@ -1,0 +1,10 @@
+.git
+.neon
+.env
+.env.*
+node_modules
+**/bin
+**/obj
+**/publish
+**/*.db
+**/*.db-*

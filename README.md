@@ -6,20 +6,20 @@ LogiTrack is an inventory and order-management demo built with ASP.NET Core and 
 
 - **Authentication and account security:** email confirmation, resend-confirmation and password-reset flows, JWT authentication, account lockout, and authentication rate limiting.
 - **Inventory management:** browse inventory and add, edit, or remove products while signed in.
-- **Persistent, user-specific carts:** cart contents are stored in SQLite and remain available between sessions.
+- **Persistent, user-specific carts:** cart contents are stored in PostgreSQL and remain available between sessions.
 - **Reliable checkout:** stock is validated and decremented transactionally; orders retain item snapshots. Cancelling an order restores its stock transactionally.
 - **Order history:** users can view and cancel their own orders.
 - **Data protection:** API routes require authentication where appropriate, and user order data is scoped to its owner.
-- **Performance and deployment:** short-lived inventory/order caching, versioned EF Core migrations, a containerized API, a health endpoint, and GitHub Actions builds.
+- **Performance and deployment:** short-lived inventory/order caching, versioned EF Core migrations, a containerized API, a database-backed health endpoint, and GitHub Actions builds.
 - **Demo payment only:** checkout simulates payment; it does not collect card details or call a payment provider.
 
 ## Technology
 
-- .NET 10, ASP.NET Core Web API, Entity Framework Core, SQLite, and ASP.NET Core Identity
+- .NET 10, ASP.NET Core Web API, Entity Framework Core, Neon PostgreSQL (Npgsql), and ASP.NET Core Identity
 - JWT bearer authentication
 - Blazor WebAssembly frontend
 - SMTP email delivery (configured for Resend in the Render Blueprint)
-- Render deployment configuration and GitHub Actions CI
+- Render deployment configuration, Neon PostgreSQL, and GitHub Actions CI
 
 ## Repository layout
 
@@ -39,7 +39,9 @@ render.yaml               Render service definitions and runtime configuration
 
 ### Configure the API
 
-The API requires a JWT signing key of at least 32 bytes. Store it in .NET User Secrets rather than source control:
+The API uses Neon PostgreSQL. Set `DATABASE_URL` to Neon’s pooled connection URL for runtime and `DATABASE_URL_UNPOOLED` to its direct URL for EF Core migrations. The API loads these variables from the repository-root `.env.local`/`.env` file or the process environment; keep the file out of source control.
+
+The API also requires a JWT signing key of at least 32 bytes. Store it in .NET User Secrets rather than source control:
 
 ```powershell
 dotnet user-secrets set "Jwt:Key" "<random-secret-at-least-32-bytes>" --project LogiTrack/Backend/LogiTrack.csproj
@@ -47,7 +49,7 @@ dotnet user-secrets set "Jwt:Key" "<random-secret-at-least-32-bytes>" --project 
 
 For email workflows, configure `Smtp:Host`, `Smtp:Port`, `Smtp:UserName`, `Smtp:Password`, and `Smtp:FromEmail` in User Secrets. Use your Resend SMTP API key as the SMTP password and a verified sender address. Never commit secrets.
 
-Apply the database migrations:
+Apply the database migrations (uses `DATABASE_URL_UNPOOLED`):
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.16
@@ -81,6 +83,6 @@ Most inventory, cart, and order routes require a bearer access token. See [`Logi
 
 ## Deployment
 
-The repository-root [`render.yaml`](render.yaml) defines the API and frontend services. The API uses a persistent disk for SQLite, so its Render web-service plan must support persistent disks. The Blueprint generates the JWT signing key; provide the SMTP password when setting up the Blueprint.
+The repository-root [`render.yaml`](render.yaml) defines the API and frontend services. The API uses Neon PostgreSQL and does not require a Render persistent disk. Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on the Render API service from Neon; the container applies pending migrations before starting the API. The Blueprint generates the JWT signing key; provide the SMTP password when setting up the Blueprint.
 
 GitHub Actions builds both projects for pull requests and pushes to `main`. After a successful build on `main`, it triggers the API's Render deploy hook. Add the API hook URL in GitHub repository **Settings > Secrets and variables > Actions** as `RENDER_DEPLOY_HOOK_URL`. The frontend deploys through Render's **After CI Checks Pass** auto-deploy setting. See [`LogiTrack/Backend/ARCHITECTURE.md`](LogiTrack/Backend/ARCHITECTURE.md) for additional deployment notes.

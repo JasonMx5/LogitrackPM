@@ -5,13 +5,9 @@ services:
     rootDir: .
     dockerfilePath: LogiTrack/Backend/Dockerfile
     dockerContext: LogiTrack/Backend
-    plan: 0.5c-512mb
+    plan: free
     autoDeployTrigger: off
     healthCheckPath: /healthz
-    disk:
-      name: logitrack-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: ASPNETCORE_URLS
         value: http://0.0.0.0:10000
@@ -19,8 +15,10 @@ services:
         value: 10000
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: LOGITRACK_CONNECTION_STRING
-        value: Data Source=/var/data/logitrack.db
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: Jwt__Key
         generateValue: true
       - key: Jwt__Issuer
