@@ -12,6 +12,12 @@ namespace LogiTrack.Models
         [Required]
         public string CustomerName { get; set; }
 
+        [Required]
+        public string ShippingAddress { get; set; }
+
+        [Required]
+        public string Status { get; set; }
+
         public DateTime DatePlaced { get; set; }
 
         public string UserId { get; set; }

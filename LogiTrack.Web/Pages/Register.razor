@@ -14,6 +14,19 @@
         <div class="login-success" role="status">
             @_successMessage
         </div>
+        @if (!string.IsNullOrWhiteSpace(_resendMessage))
+        {
+            <div class="@(_resendError is null ? "login-success" : "login-error")"
+                 role="@(_resendError is null ? "status" : "alert")">
+                @(_resendError ?? _resendMessage)
+            </div>
+        }
+        <button class="login-button"
+                type="button"
+                disabled="@_isResending"
+                @onclick="ResendConfirmationAsync">
+            @(_isResending ? "Requesting email..." : "Resend confirmation email")
+        </button>
         <p class="login-register-prompt">
             Already confirmed? <NavLink href="/login">Sign in</NavLink>
         </p>
@@ -82,7 +95,11 @@
     private readonly RegisterForm _form = new();
     private string? _errorMessage;
     private string? _successMessage;
+    private string? _resendMessage;
+    private string? _resendError;
+    private string? _submittedEmail;
     private bool _isSubmitting;
+    private bool _isResending;
     private bool _submitted;
 
     private async Task SubmitAsync()
@@ -95,8 +112,9 @@
             _errorMessage = await AuthApi.RegisterAsync(_form.Email, _form.Password);
             if (_errorMessage is null)
             {
+                _submittedEmail = _form.Email.Trim();
                 _successMessage =
-                    "If this account can be registered, a confirmation email will be sent. Check your inbox and confirm your email before signing in.";
+                    "If this address belongs to an unconfirmed account, confirmation instructions will be emailed. Check your inbox and spam folder.";
                 _submitted = true;
             }
         }
@@ -113,6 +131,38 @@
             _form.Password = string.Empty;
             _form.ConfirmPassword = string.Empty;
             _isSubmitting = false;
+        }
+    }
+
+    private async Task ResendConfirmationAsync()
+    {
+        if (_submittedEmail is null)
+        {
+            return;
+        }
+
+        _isResending = true;
+        _resendMessage = null;
+        _resendError = null;
+
+        try
+        {
+            _resendError = await AuthApi.ResendConfirmationAsync(_submittedEmail);
+            _resendMessage = _resendError is null
+                ? "If the account can be verified, a confirmation email will be sent. Check your inbox and spam folder."
+                : null;
+        }
+        catch (HttpRequestException)
+        {
+            _resendError = "Could not connect to LogiTrack. Check that the API is running and try again.";
+        }
+        catch (TaskCanceledException)
+        {
+            _resendError = "The request timed out. Please try again.";
+        }
+        finally
+        {
+            _isResending = false;
         }
     }
 

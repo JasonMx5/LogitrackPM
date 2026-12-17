@@ -1,9 +1,46 @@
-﻿<a class="brand-link" href="/" aria-label="LogiTrack home">
+﻿@implements IDisposable
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<a class="brand-link" href="/" aria-label="LogiTrack home">
     <span class="brand-symbol" aria-hidden="true">L</span>
     <span>LogiTrack</span>
 </a>
 <nav class="header-nav" aria-label="Main navigation">
-    <NavLink class="header-nav-link" href="/inventory">Inventory</NavLink>
-    <NavLink class="header-login-link" href="/login">Sign in</NavLink>
-    <NavLink class="header-nav-link" href="/register">Create account</NavLink>
+    @if (Session.IsAuthenticated)
+    {
+        <NavLink class="header-nav-link" href="/inventory">Inventory</NavLink>
+        <NavLink class="header-nav-link" href="/orders">Orders</NavLink>
+        <button class="header-login-link header-nav-logout" type="button" @onclick="SignOut">
+            Log out
+        </button>
+    }
+    else
+    {
+        <NavLink class="header-login-link" href="/login">Sign in</NavLink>
+        <NavLink class="header-nav-link" href="/register">Create account</NavLink>
+    }
 </nav>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Session.Changed += HandleSessionChanged;
+    }
+
+    private void HandleSessionChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void SignOut()
+    {
+        Session.Clear();
+        Navigation.NavigateTo("/login", replace: true);
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= HandleSessionChanged;
+    }
+}

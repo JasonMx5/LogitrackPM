@@ -1,0 +1,204 @@
+@page "/orders"
+@inject OrdersApiClient OrdersApi
+@inject AuthenticationSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>My orders | LogiTrack</PageTitle>
+
+<section class="orders-shell" aria-labelledby="orders-heading">
+    <header class="orders-heading">
+        <div>
+            <p class="login-eyebrow">ORDER HISTORY</p>
+            <h1 id="orders-heading">My orders</h1>
+            <p class="shop-subtitle">Orders placed with your LogiTrack account.</p>
+        </div>
+        <NavLink class="cart-continue-link" href="/inventory">Continue shopping</NavLink>
+    </header>
+
+    @if (PlacedOrderId.HasValue)
+    {
+        <div class="login-success" role="status">
+            Demo order #@PlacedOrderId.Value placed successfully. No payment was collected.
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+    {
+        <div class="login-error" role="alert">@_errorMessage</div>
+        <button class="shop-retry" type="button" @onclick="LoadOrdersAsync">Try again</button>
+    }
+    else if (_isLoading)
+    {
+        <p class="shop-state" role="status">Loading your orders...</p>
+    }
+    else if (_orders.Count == 0)
+    {
+        <div class="cart-empty">
+            <h2>No orders yet</h2>
+            <p>Orders you place will appear here.</p>
+            <NavLink class="product-cart-button cart-shop-link" href="/inventory">
+                Browse inventory
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in _orders)
+        {
+            <article class="order-card" @key="order.OrderId">
+                <header class="order-card-heading">
+                    <div>
+                        <p class="order-number">ORDER #@order.OrderId</p>
+                        <p class="order-date">@order.DatePlaced.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</p>
+                    </div>
+                    <span class="order-status @(order.Status == "Cancelled" ? "order-status-cancelled" : "order-status-processing")">
+                        @order.Status
+                    </span>
+                </header>
+
+                <div class="order-details">
+                    <div>
+                        <h2>Delivery</h2>
+                        <p>@order.CustomerName</p>
+                        <p class="order-address">@order.ShippingAddress</p>
+                    </div>
+                    <div>
+                        <h2>Items</h2>
+                        <ul class="order-items">
+                            @foreach (var item in order.Items)
+                            {
+                                <li @key="item.OrderItemId">@item.Name <span>× @item.Quantity</span></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                @if (order.Status == "Processing")
+                {
+                    @if (_confirmCancelOrderId == order.OrderId)
+                    {
+                        <div class="order-cancel-confirm">
+                            <span>Cancel this order and return its quantities to inventory?</span>
+                            <button class="cart-remove-button"
+                                    type="button"
+                                    disabled="@_cancellingOrder"
+                                    @onclick="() => CancelOrderAsync(order)">
+                                @(_cancellingOrder ? "Cancelling..." : "Confirm cancellation")
+                            </button>
+                            <button class="shop-retry"
+                                    type="button"
+                                    disabled="@_cancellingOrder"
+                                    @onclick="KeepOrder">
+                                Keep order
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="cart-remove-button order-cancel-button"
+                                type="button"
+                                disabled="@_cancellingOrder"
+                                @onclick="() => RequestCancel(order.OrderId)">
+                            Cancel order
+                        </button>
+                    }
+                }
+            </article>
+        }
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "placed")]
+    public int? PlacedOrderId { get; set; }
+
+    private IReadOnlyList<OrderSnapshot> _orders = Array.Empty<OrderSnapshot>();
+    private string? _errorMessage;
+    private int? _confirmCancelOrderId;
+    private bool _cancellingOrder;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadOrdersAsync();
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _orders = await OrdersApi.GetOrdersAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The orders request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _errorMessage = "The orders service returned an unexpected response.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void RequestCancel(int orderId)
+    {
+        _confirmCancelOrderId = orderId;
+        _errorMessage = null;
+    }
+
+    private void KeepOrder()
+    {
+        _confirmCancelOrderId = null;
+    }
+
+    private async Task CancelOrderAsync(OrderSnapshot order)
+    {
+        _cancellingOrder = true;
+        _errorMessage = null;
+
+        try
+        {
+            await OrdersApi.CancelOrderAsync(order.OrderId);
+            _confirmCancelOrderId = null;
+            await LoadOrdersAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _errorMessage = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _errorMessage = "The cancellation request timed out. Please try again.";
+        }
+        finally
+        {
+            _cancellingOrder = false;
+        }
+    }
+}

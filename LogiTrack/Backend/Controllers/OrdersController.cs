@@ -20,6 +20,8 @@ namespace LogiTrack.Controllers
         private const string OrdersListCacheVersionKey = "orders-list-version";
         private const int DefaultPageSize = 20;
         private const int MaximumPageSize = 100;
+        private const string ProcessingStatus = "Processing";
+        private const string CancelledStatus = "Cancelled";
 
         private readonly LogiTrackContext _context;
         private readonly IMemoryCache _cache;
@@ -33,7 +35,8 @@ namespace LogiTrack.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Order>>> GetAll(
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = DefaultPageSize)
+            [FromQuery] int pageSize = DefaultPageSize,
+            [FromQuery] bool mine = false)
         {
             if (page < 1 || pageSize < 1 || pageSize > MaximumPageSize)
             {
@@ -46,9 +49,9 @@ namespace LogiTrack.Controllers
                 return BadRequest("Page is too large.");
             }
 
-            var isManager = User.IsInRole("Manager");
             var userId = GetCurrentUserId();
-            if (!isManager && userId == null)
+            var isManager = User.IsInRole("Manager") && !mine;
+            if ((mine || !isManager) && userId == null)
             {
                 return Unauthorized();
             }
@@ -117,8 +120,16 @@ namespace LogiTrack.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Checkout()
+        public async Task<IActionResult> Checkout([FromBody] DemoCheckoutRequest request)
         {
+            if (!request.ConfirmDemoPayment)
+            {
+                return BadRequest(new
+                {
+                    message = "Confirm the simulated payment to place this demo order."
+                });
+            }
+
             var userId = GetCurrentUserId();
             if (userId == null)
             {
@@ -159,7 +170,9 @@ namespace LogiTrack.Controllers
                 var order = new Order
                 {
                     UserId = userId,
-                    CustomerName = user.Email ?? user.UserName,
+                    CustomerName = request.CustomerName.Trim(),
+                    ShippingAddress = request.ShippingAddress.Trim(),
+                    Status = ProcessingStatus,
                     DatePlaced = DateTime.UtcNow
                 };
 
@@ -197,8 +210,76 @@ AND ""Quantity"" >= {cartItem.Quantity}");
 
                 InvalidateOrdersCache();
                 _cache.Remove(CacheKeys.InventoryItems);
+                ClearOrderReferences(order.Items);
 
-                return CreatedAtRoute("GetOrderById", new { id = order.OrderId }, null);
+                return CreatedAtRoute("GetOrderById", new { id = order.OrderId }, order);
+            }
+        }
+
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var userId = GetCurrentUserId();
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
+
+            using (var transaction = await _context.Database.BeginTransactionAsync())
+            {
+                var order = await _context.Orders
+                    .Include(candidate => candidate.Items)
+                    .FirstOrDefaultAsync(candidate =>
+                        candidate.OrderId == id && candidate.UserId == userId);
+
+                if (order == null)
+                {
+                    return NotFound();
+                }
+
+                if (order.Status == CancelledStatus)
+                {
+                    await transaction.CommitAsync();
+                    ClearOrderReferences(order.Items);
+                    return Ok(order);
+                }
+
+                if (order.Status != ProcessingStatus)
+                {
+                    return Conflict(new
+                    {
+                        message = "This order can no longer be cancelled."
+                    });
+                }
+
+                foreach (var item in order.Items)
+                {
+                    var updatedRows = await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $@"UPDATE ""InventoryItems""
+SET ""Quantity"" = ""Quantity"" + {item.Quantity}
+WHERE ""ItemId"" = {item.InventoryItemId}
+AND ""Quantity"" <= {int.MaxValue - item.Quantity}");
+
+                    if (updatedRows != 1)
+                    {
+                        await transaction.RollbackAsync();
+                        return Conflict(new
+                        {
+                            message = "Inventory could not be restored for this order.",
+                            inventoryItemId = item.InventoryItemId
+                        });
+                    }
+                }
+
+                order.Status = CancelledStatus;
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                InvalidateOrdersCache();
+                _cache.Remove(CacheKeys.InventoryItems);
+                ClearOrderReferences(order.Items);
+
+                return Ok(order);
             }
         }
 
@@ -257,6 +338,19 @@ AND ""Quantity"" >= {cartItem.Quantity}");
             {
                 item.Order = null;
             }
+        }
+
+        public class DemoCheckoutRequest
+        {
+            [System.ComponentModel.DataAnnotations.Required]
+            [System.ComponentModel.DataAnnotations.StringLength(100, MinimumLength = 1)]
+            public string CustomerName { get; set; }
+
+            [System.ComponentModel.DataAnnotations.Required]
+            [System.ComponentModel.DataAnnotations.StringLength(500, MinimumLength = 5)]
+            public string ShippingAddress { get; set; }
+
+            public bool ConfirmDemoPayment { get; set; }
         }
     }
 }

@@ -73,7 +73,28 @@ public sealed class AuthApiClient
         return null;
     }
 
+    public async Task<string?> ResendConfirmationAsync(string email)
+    {
+        using var response = await _httpClient.PostAsJsonAsync(
+            "api/auth/resend-confirmation",
+            new EmailRequest(email.Trim()));
+
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return "Too many account requests. Please wait a minute and try again.";
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return "Could not request a confirmation email. Please try again later.";
+        }
+
+        return null;
+    }
+
     private sealed record CredentialsRequest(string Email, string Password);
+
+    private sealed record EmailRequest(string Email);
 
     private sealed class LoginResponse
     {

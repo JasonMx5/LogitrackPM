@@ -1,5 +1,6 @@
 @page "/cart"
 @inject ShoppingCartApiClient ShoppingCart
+@inject OrdersApiClient OrdersApi
 @inject AuthenticationSession Session
 @inject NavigationManager Navigation
 
@@ -72,6 +73,51 @@
                 </article>
             }
         </div>
+
+        <section class="checkout-panel" aria-labelledby="checkout-heading">
+            <div class="checkout-intro">
+                <p class="login-eyebrow">DEMO CHECKOUT</p>
+                <h2 id="checkout-heading">Delivery details</h2>
+                <p>No payment provider is connected. This simulates a successful payment and does not collect card details or charge you.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_checkoutError))
+            {
+                <div class="login-error" role="alert">@_checkoutError</div>
+            }
+
+            <EditForm Model="_checkoutForm" OnValidSubmit="CheckoutAsync">
+                <DataAnnotationsValidator />
+                <div class="login-field">
+                    <label for="checkout-name">Recipient name</label>
+                    <InputText id="checkout-name"
+                               class="form-control"
+                               autocomplete="name"
+                               maxlength="100"
+                               @bind-Value="_checkoutForm.CustomerName" />
+                    <ValidationMessage For="@(() => _checkoutForm.CustomerName)" />
+                </div>
+                <div class="login-field">
+                    <label for="checkout-address">Shipping address</label>
+                    <InputTextArea id="checkout-address"
+                                   class="form-control checkout-address"
+                                   autocomplete="street-address"
+                                   maxlength="500"
+                                   @bind-Value="_checkoutForm.ShippingAddress" />
+                    <ValidationMessage For="@(() => _checkoutForm.ShippingAddress)" />
+                </div>
+                <label class="demo-payment-confirm">
+                    <InputCheckbox @bind-Value="_checkoutForm.ConfirmDemoPayment" />
+                    <span>I confirm this demo checkout (no real payment will be made).</span>
+                </label>
+                <ValidationMessage For="@(() => _checkoutForm.ConfirmDemoPayment)" />
+                <button class="login-button checkout-submit"
+                        type="submit"
+                        disabled="@(_isCheckingOut || !_checkoutForm.ConfirmDemoPayment)">
+                    @(_isCheckingOut ? "Placing demo order..." : "Place demo order")
+                </button>
+            </EditForm>
+        </section>
     }
 </section>
 
@@ -79,8 +125,11 @@
     private ShoppingCartSnapshot? _cart;
     private string? _errorMessage;
     private string? _statusMessage;
+    private string? _checkoutError;
     private int? _updatingItemId;
+    private bool _isCheckingOut;
     private bool _isLoading = true;
+    private readonly CheckoutForm _checkoutForm = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -171,5 +220,57 @@
         {
             _updatingItemId = null;
         }
+    }
+
+    private async Task CheckoutAsync()
+    {
+        _isCheckingOut = true;
+        _checkoutError = null;
+
+        try
+        {
+            var order = await OrdersApi.CheckoutAsync(new DemoCheckoutRequest
+            {
+                CustomerName = _checkoutForm.CustomerName,
+                ShippingAddress = _checkoutForm.ShippingAddress,
+                ConfirmDemoPayment = _checkoutForm.ConfirmDemoPayment
+            });
+            ShoppingCart.Clear();
+            Navigation.NavigateTo($"/orders?placed={order.OrderId}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Session.Clear();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (HttpRequestException exception)
+        {
+            _checkoutError = exception.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _checkoutError = "The checkout request timed out. Please try again.";
+        }
+        catch (InvalidDataException)
+        {
+            _checkoutError = "The order service returned an unexpected response.";
+        }
+        finally
+        {
+            _isCheckingOut = false;
+        }
+    }
+
+    private sealed class CheckoutForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(100, MinimumLength = 1)]
+        public string CustomerName { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(500, MinimumLength = 5)]
+        public string ShippingAddress { get; set; } = string.Empty;
+
+        public bool ConfirmDemoPayment { get; set; }
     }
 }

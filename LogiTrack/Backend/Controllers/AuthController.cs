@@ -94,12 +94,16 @@ namespace LogiTrack.Controllers
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
+                _logger.LogWarning("Email confirmation failed because the account was not found.");
                 return BadRequest(new { message = "The confirmation link is invalid or expired." });
             }
 
             var result = await _userManager.ConfirmEmailAsync(user, token);
             if (!result.Succeeded)
             {
+                _logger.LogWarning(
+                    "Email confirmation token validation failed. Identity error codes: {ErrorCodes}",
+                    string.Join(", ", result.Errors.Select(error => error.Code)));
                 return BadRequest(new { message = "The confirmation link is invalid or expired." });
             }
 
@@ -218,7 +222,8 @@ namespace LogiTrack.Controllers
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             var confirmationUrl = GetPublicApiBaseUrl() + "/api/auth/confirm-email?userId=" +
-                Uri.EscapeDataString(user.Id) + "&token=" + Uri.EscapeDataString(token);
+                Uri.EscapeDataString(user.Id) + "&token=" + Uri.EscapeDataString(token) +
+                "&source=email";
 
             await TrySendEmailAsync(
                 user.Email,
