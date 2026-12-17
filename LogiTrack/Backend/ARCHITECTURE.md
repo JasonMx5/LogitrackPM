@@ -13,6 +13,7 @@
 - Target .NET 10 with ASP.NET Core and EF Core 10.0.16 packages. Database changes are versioned as EF Core migrations. Runtime uses Neon’s pooled `DATABASE_URL`; migration commands use the direct `DATABASE_URL_UNPOOLED`. Deployments must use a patched .NET 10 runtime and apply pending migrations.
 - Require confirmed email for login; send confirmation and password-reset instructions through the Resend HTTPS API. Apply account lockout and per-IP auth throttling.
 - Configure `Auth:PublicWebBaseUrl` as the frontend’s public HTTPS origin in production; local development defaults to `https://localhost:7139`.
+- Persist ASP.NET Core Data Protection keys in Neon through EF Core so email confirmation and password-reset tokens remain valid across Render restarts and deploys. The deployment migration creates the key table; previously issued links created before this change may need to be resent.
 - Access tokens expire after 15 minutes. Secrets such as the JWT signing key and Resend API key should come from environment configuration or a secret provider.
 - The cache and rate limiter are process-local. A multi-instance deployment needs shared caching and gateway or distributed rate limiting. Refresh tokens and individual token revocation are not implemented; signing-key rotation invalidates all access tokens.
 

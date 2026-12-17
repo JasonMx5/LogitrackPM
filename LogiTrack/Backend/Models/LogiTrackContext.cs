@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace LogiTrack.Models
 {
-    public class LogiTrackContext : IdentityDbContext<ApplicationUser>
+    public class LogiTrackContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
     {
         public LogiTrackContext(DbContextOptions<LogiTrackContext> options)
             : base(options)
@@ -15,6 +16,7 @@ namespace LogiTrack.Models
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<ShoppingCart> ShoppingCarts { get; set; }
         public DbSet<ShoppingCartItem> ShoppingCartItems { get; set; }
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

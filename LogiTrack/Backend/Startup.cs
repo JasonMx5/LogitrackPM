@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +58,9 @@ namespace LogiTrack
 
             services.AddDbContext<LogiTrackContext>(options =>
                 options.UseNpgsql(connectionString));
+            services.AddDataProtection()
+                .SetApplicationName("LogiTrack")
+                .PersistKeysToDbContext<LogiTrackContext>();
             var allowedOrigins = Configuration.GetSection("Cors:AllowedOrigins")
                 .GetChildren()
                 .Select(origin => origin.Value)
