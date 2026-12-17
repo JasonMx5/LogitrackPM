@@ -26,7 +26,7 @@ services:
       - key: Jwt__Audience
         value: LogiTrackClients
       - key: Auth__PublicApiBaseUrl
-        value: https://logitrack-api.onrender.com
+        value: https://logitrackpm.onrender.com
       - key: Auth__PublicWebBaseUrl
         value: https://logitrack-web.onrender.com
       - key: Cors__AllowedOrigins__0
@@ -53,7 +53,7 @@ services:
       curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh;
       bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet";
       export PATH="$HOME/.dotnet:$PATH";
-      sed -i 's#https://localhost:5001#https://logitrack-api.onrender.com#g' wwwroot/appsettings.json;
+      sed -i 's#https://localhost:5001#https://logitrackpm.onrender.com#g' wwwroot/appsettings.json;
       dotnet publish LogiTrack.Web.csproj --configuration Release --output publish
     staticPublishPath: publish/wwwroot
     autoDeployTrigger: checksPass
