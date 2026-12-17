@@ -6,11 +6,17 @@ ENV Jwt__Issuer=LogiTrack
 ENV Jwt__Audience=LogiTrackClients
 
 COPY . .
-RUN dotnet restore LogiTrack.csproj --runtime linux-x64 \
-    && dotnet publish LogiTrack.csproj --configuration Release --no-restore --output /app/publish \
-    && dotnet tool install --tool-path /tools dotnet-ef --version 10.0.16 \
-    && /tools/dotnet-ef migrations bundle \
-        --project LogiTrack.csproj \
+RUN set -eu; \
+    PROJECT="$(find /src -name LogiTrack.csproj -print -quit)"; \
+    if [ -z "$PROJECT" ]; then \
+        echo "LogiTrack.csproj was not found in the Docker build context." >&2; \
+        exit 1; \
+    fi; \
+    dotnet restore "$PROJECT" --runtime linux-x64; \
+    dotnet publish "$PROJECT" --configuration Release --no-restore --output /app/publish; \
+    dotnet tool install --tool-path /tools dotnet-ef --version 10.0.16; \
+    /tools/dotnet-ef migrations bundle \
+        --project "$PROJECT" \
         --configuration Release \
         --self-contained \
         --runtime linux-x64 \
